@@ -3734,7 +3734,7 @@ MonoBehaviour:
   floorDropdown: {fileID: 589690177}
   locationDropdown: {fileID: 1855148391}
   startPointGroup: {fileID: 1432652819}
-  uiPanel: {fileID: 1909037955}
+  uiPanel: {fileID: 2027376956}
   agentSpawnDistance: 2
 --- !u!4 &771919252
 Transform:

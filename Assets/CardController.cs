@@ -37,6 +37,12 @@ public class CardController : MonoBehaviour
     {
         myData = data; // 1. 데이터 저장 (색상, 설명 포함됨)
 
+        //=================================================================
+        // ★ [디버그 추가] 앵커 데이터가 진짜 들어왔는지 확인하는 로그
+        // =================================================================
+        Debug.Log($"[카드 생성됨] 이름: {data.object_label}, ID: {data.id}");
+        Debug.Log($"   ㄴ 앵커 값 확인 -> X: {data.anchor_x}, Y: {data.anchor_y}, Z: {data.anchor_z}");
+
         // 2. 텍스트 설정
         nameText.text = data.object_label;
         
@@ -46,11 +52,19 @@ public class CardController : MonoBehaviour
         else
             dateText.text = data.created_at;
 
-        // 위치 정보 (앵커 좌표가 있으면 표시, 없으면 디지털관)
-        if (data.anchor_x != 0 || data.anchor_y != 0)
-            locationText.text = $"위치: {data.anchor_x:F1}, {data.anchor_y:F1}";
+        // ★★★ [수정된 부분] prefix 값으로 위치 표시 ★★★
+        // 위치 정보 (prefix가 있으면 표시, 없으면 기본값)
+        if (!string.IsNullOrEmpty(data.prefix))
+        {
+            locationText.text = data.prefix;
+            Debug.Log($"   ㄴ 위치 정보 표시함: {data.prefix}");
+        }
         else
-            locationText.text = "디지털관"; 
+        {
+            locationText.text = "위치 정보 없음";
+            Debug.Log("   ㄴ prefix 없음 -> 기본값 표시");
+        }
+        // ★★★★★★★★★★★★★★★★★★★★★★★★★★★
 
         // (선택) 카드 리스트에도 색상을 보여주고 싶다면?
         if (colorText != null && data.object_colors != null && data.object_colors.Count > 0)

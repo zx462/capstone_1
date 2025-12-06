@@ -10,6 +10,9 @@ public class UIManager : MonoBehaviour
     // DetailViewController 연결
     public DetailViewController detailViewController;
 
+    // ★ [추가] 메인 리스트 컨트롤러 연결
+    public MainListController mainListController;
+
     // ★ [수정됨] 괄호 안에 (ObjectItem item)을 추가해야 데이터를 받을 수 있습니다!
     public void OpenDetail(ObjectItem item)
     {
@@ -38,11 +41,23 @@ public class UIManager : MonoBehaviour
         registerPanel.SetActive(true);
     }
 
-    // 메인으로 돌아오기
+    // ★ [수정됨] 메인으로 돌아올 때 리스트 새로고침
     public void BackToMain()
     {
         detailPanel.SetActive(false);
         registerPanel.SetActive(false);
-        mainPanel.SetActive(true);
+        
+        mainPanel.SetActive(true); // 메인 화면 켜기
+
+        // ★ [핵심] 여기서 강제로 새로고침 명령!
+        if (mainListController != null)
+        {
+            Debug.Log("UIManager: 메인 리스트 갱신 명령 보냄");
+            mainListController.RefreshList();
+        }
+        else
+        {
+            Debug.LogError("🚨 MainListController가 연결되지 않았습니다! Inspector 확인!");
+        }
     }
 }

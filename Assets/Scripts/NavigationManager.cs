@@ -15,7 +15,7 @@ public class NavigationManager : MonoBehaviour
     [Header("UI 요소")]
     public TMP_Dropdown floorDropdown;
     public TMP_Dropdown locationDropdown;
-    
+
     [Header("출발지 데이터 루트")]
     public Transform startPointGroup;
 
@@ -26,9 +26,12 @@ public class NavigationManager : MonoBehaviour
     public float agentSpawnDistance = 2f;  // 카메라 앞 몇 미터에 Agent 생성
 
     private List<Transform> currentLocations = new List<Transform>();
+    private ARSession arSession;  // ★ AR 세션 캐싱
 
     void Start()
     {
+        // ★ AR Session 찾아서 캐싱
+        arSession = FindAnyObjectByType<ARSession>();
         SetupFloorDropdown();
         floorDropdown.onValueChanged.AddListener(OnFloorChanged);
 
@@ -189,6 +192,49 @@ public class NavigationManager : MonoBehaviour
         else
         {
             Debug.LogError($"Agent 이동 실패! 생성 위치가 NavMesh 위에 없습니다. 위치: {agentSpawnPosition}");
+        }
+    }
+
+    // =====================================================
+    // ★ 앱 생명주기 처리 - Watchdog 타임아웃 방지
+    // =====================================================
+
+    // 앱이 백그라운드로 전환될 때
+    void OnApplicationPause(bool pauseStatus)
+    {
+        if (pauseStatus)
+        {
+            Debug.Log("[NavigationManager] 앱 백그라운드 진입 - AR 세션 일시정지");
+            if (arSession != null)
+            {
+                arSession.enabled = false;
+            }
+        }
+        else
+        {
+            Debug.Log("[NavigationManager] 앱 포그라운드 복귀 - AR 세션 재개");
+            if (arSession != null)
+            {
+                arSession.enabled = true;
+            }
+        }
+    }
+
+    // 앱이 종료될 때
+    void OnApplicationQuit()
+    {
+        Debug.Log("[NavigationManager] 앱 종료 - AR 세션 정리");
+        if (arSession != null)
+        {
+            arSession.enabled = false;
+        }
+
+        // XR Loader 정리
+        var xrSettings = UnityEngine.XR.Management.XRGeneralSettings.Instance;
+        if (xrSettings != null && xrSettings.Manager != null && xrSettings.Manager.activeLoader != null)
+        {
+            xrSettings.Manager.activeLoader.Stop();
+            xrSettings.Manager.activeLoader.Deinitialize();
         }
     }
 }

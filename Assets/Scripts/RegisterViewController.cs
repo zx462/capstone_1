@@ -25,13 +25,19 @@ public class RegisterViewController : MonoBehaviour
     // 서버에서 받은 이미지 URL을 임시 저장할 변수
     private string currentServerImageUrl = "";
 
+    // ★ 서버에서 받은 앵커 좌표 및 prefix를 저장할 변수
+    private float currentAnchorX = 0f;
+    private float currentAnchorY = 0f;
+    private float currentAnchorZ = 0f;
+    private string currentPrefix = "";
+
     private void OnEnable()
     {
-        ResetView();
+        ResetView(false); // 처음 진입 시에는 카메라 리셋하지 않음
     }
 
     // 초기화 함수
-    public void ResetView()
+    public void ResetView(bool resetCamera = true)
     {
         Debug.Log("화면 초기화 시작");
 
@@ -42,14 +48,17 @@ public class RegisterViewController : MonoBehaviour
         if(nameField != null) nameField.text = "";
         if(colorField != null) colorField.text = "";
         if(descriptionField != null) descriptionField.text = "";
-        
-        if (webCamController != null) webCamController.ResetUI();
-        
-        currentServerImageUrl = ""; 
+
+        // ★ [수정] resetCamera가 true일 때만 카메라 리셋
+        if (resetCamera && webCamController != null) webCamController.ResetUI();
+
+        currentServerImageUrl = "";
     }
 
     // 사진 찍은 후 실행되는 함수
-    public void OnPhotoTaken(string detectedName, string detectedColor, Texture2D photo, string imageUrl)
+    // ★ 앵커 좌표 + prefix까지 함께 전달받도록 확장
+    public void OnPhotoTaken(string detectedName, string detectedColor, Texture2D photo, string imageUrl,
+                             float anchorX, float anchorY, float anchorZ, string prefix)
     {
         Debug.Log($"결과 수신: {detectedName}, {detectedColor}, URL: {imageUrl}");
 
@@ -63,6 +72,12 @@ public class RegisterViewController : MonoBehaviour
         
         currentServerImageUrl = imageUrl;
 
+        // ★ 위치 정보 및 prefix 저장
+        currentAnchorX = anchorX;
+        currentAnchorY = anchorY;
+        currentAnchorZ = anchorZ;
+        currentPrefix = prefix;
+
         // 3. 사진 표시
         if (photoDisplay == null)
         {
@@ -73,13 +88,30 @@ public class RegisterViewController : MonoBehaviour
         if (photo != null)
         {
             photoDisplay.texture = photo;
-            photoDisplay.color = Color.white; 
+            photoDisplay.color = Color.white;
             photoDisplay.uvRect = new Rect(0, 0, 1, 1);
-            photoDisplay.gameObject.name = "Photo_Filled_Success"; 
-            
+            photoDisplay.gameObject.name = "Photo_Filled_Success";
+
+            // ★ 비율 유지하며 표시 (Aspect Ratio Fit)
+            AdjustImageAspectRatio(photoDisplay, photo.width, photo.height);
+
             LayoutRebuilder.ForceRebuildLayoutImmediate(inputGroup.GetComponent<RectTransform>());
             StartCoroutine(RefreshUI());
         }
+    }
+
+    // ★ 이미지 비율 유지 함수 (화면 가로의 60%에 맞춤)
+    void AdjustImageAspectRatio(RawImage image, float imageWidth, float imageHeight)
+    {
+        RectTransform rect = image.GetComponent<RectTransform>();
+
+        float imageRatio = imageWidth / imageHeight;
+
+        // 화면 가로의 30%
+        float targetWidth = Screen.width * 0.3f;
+        float targetHeight = targetWidth / imageRatio;
+
+        rect.sizeDelta = new Vector2(targetWidth, targetHeight);
     }
 
     // Register 버튼을 누르면 실행될 함수
@@ -106,8 +138,11 @@ public class RegisterViewController : MonoBehaviour
             req.description = ""; // 비어있으면 빈 문자열
         }
 
-        // 위치 정보 (일단 0)
-        req.anchor_x = 0.0f; req.anchor_y = 0.0f; req.anchor_z = 0.0f;
+        // 위치 정보는 서버에서 받은 값을 사용 (ServerConnector.RegisterItem에서 다시 세팅)
+        // 여기서는 굳이 다시 넣지 않아도 되지만, 참고용으로 남겨두고 싶다면 아래 라인을 사용
+        // req.anchor_x = currentAnchorX;
+        // req.anchor_y = currentAnchorY;
+        // req.anchor_z = currentAnchorZ;
         req.visibility = "visible";
 
         Debug.Log($"등록 요청: 이름={req.object_label}, 설명={req.description}"); // 로그로 확인
@@ -115,7 +150,8 @@ public class RegisterViewController : MonoBehaviour
         // 2. 서버로 전송
         if (server != null)
         {
-            StartCoroutine(server.RegisterItem(req, (isSuccess) => 
+            // ★ 서버 등록 시에도 앵커 좌표와 prefix를 함께 전달
+            StartCoroutine(server.RegisterItem(req, currentAnchorX, currentAnchorY, currentAnchorZ, currentPrefix, (isSuccess) => 
             {
                 if (isSuccess)
                 {
